@@ -2,7 +2,7 @@ import { signOut } from "firebase/auth";
 import { useState } from "react";
 import { auth } from "../firebase";
 import { ACCENTS, type Settings, type ThemeChoice } from "../lib/settings";
-import { deleteAllData } from "../lib/store";
+import { deleteChallenge } from "../lib/store";
 import { Icon, useApp } from "./common";
 
 const THEMES: { id: ThemeChoice; label: string }[] = [
@@ -65,12 +65,12 @@ export function SettingsPanel({
 
       {confirmReset ? (
         <div className="confirm">
-          <p className="small">Usunąć plan i całą historię ({days.length} dni)? Tego nie da się cofnąć.</p>
+          <p className="small">Usunąć wyzwanie, wszystkie testy maxów i zapisane treningi ({days.length} dni)? Tego nie da się cofnąć. Zaczniesz od nowego testu maxów.</p>
           <div className="row">
             <button
               className="danger"
               onClick={() => {
-                deleteAllData(db, user.uid).catch((e) => {
+                deleteChallenge(db, user.uid).catch((e) => {
                   console.error(e);
                   notify("Nie udało się usunąć danych z serwera.");
                 });
@@ -86,7 +86,7 @@ export function SettingsPanel({
         </div>
       ) : (
         <button className="link danger-link" onClick={() => setConfirmReset(true)}>
-          Usuń moje dane i zacznij od nowa
+          Zacznij wyzwanie od nowa
         </button>
       )}
 

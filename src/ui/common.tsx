@@ -1,12 +1,12 @@
 import type { User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 import { createContext, useContext, useEffect, type ReactNode } from "react";
-import type { DayLog, Plan } from "../lib/types";
+import type { Challenge, DayLog } from "../lib/types";
 
 export type AppState = {
   db: Firestore;
   user: User;
-  plan: Plan;
+  challenge: Challenge;
   days: DayLog[];
   byDate: Map<string, DayLog>;
   today: string;
@@ -16,8 +16,9 @@ export type AppState = {
   /** Switches to the Today tab on this day. */
   openDay: (date: string) => void;
   saveDay: (day: DayLog) => void;
-  savePlan: (plan: Plan, message?: string) => void;
+  saveChallenge: (c: Challenge, message?: string) => void;
   openSettings: () => void;
+  openTest: () => void;
   notify: (message: string) => void;
   /** Starts (or restarts) the rest countdown between sets. */
   startRest: (seconds: number) => void;
@@ -63,7 +64,8 @@ const PATHS: Record<string, string> = {
   today: "M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.4 1.4m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   plan: "M4 6h16M4 12h16M4 18h10",
   history: "M4 19h16M7 16v-5m5 5V7m5 9v-8",
-  food: "M7 3v8m-3-8v5a3 3 0 0 0 6 0V3M7 11v10m10-18c-2 1-3 4-3 7s1 4 3 4v7",
+  trophy: "M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H5v1a3 3 0 0 0 3 3m8-4h3v1a3 3 0 0 1-3 3m-4 3v4m-4 3h8m-6 0 1-3h2l1 3",
+  bag: "M8 7V6a4 4 0 0 1 8 0v1M5 7h14l-1 13H6L5 7Zm4 5h6",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
   close: "M6 6l12 12M18 6 6 18",
@@ -87,7 +89,7 @@ export function Icon({ name, size = 22 }: { name: string; size?: number }) {
   );
 }
 
-/** Round tick button used for runs, sessions and single sets. */
+/** Round tick button used for sets. */
 export function Tick({ done, onClick, label, size = "md" }: { done: boolean; onClick: () => void; label: string; size?: "md" | "lg" | "sm" }) {
   return (
     <button className={`tick tick-${size} ${done ? "done" : ""}`} onClick={onClick} aria-pressed={done} aria-label={label}>
@@ -115,4 +117,53 @@ export function parseNum(text: string): number | null {
 
 export function numText(n: number | null | undefined): string {
   return n === null || n === undefined ? "" : String(n).replace(".", ",");
+}
+
+/** − value + control; the value can also be typed. */
+export function Stepper({
+  value,
+  onChange,
+  step = 1,
+  min = 0,
+  max = 999,
+  unit,
+  label,
+  decimal = false,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  step?: number;
+  min?: number;
+  max?: number;
+  unit?: string;
+  label: string;
+  decimal?: boolean;
+}) {
+  const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n * 100) / 100));
+  return (
+    <div className="stepper" role="group" aria-label={label}>
+      <button className="icon-btn" onClick={() => onChange(clamp(value - step))} disabled={value <= min} aria-label={`${label}: mniej`}>
+        <Icon name="minus" size={18} />
+      </button>
+      <span className="num-field">
+        <input
+          key={value}
+          inputMode={decimal ? "decimal" : "numeric"}
+          defaultValue={numText(value)}
+          aria-label={label}
+          onFocus={(e) => e.target.select()}
+          onBlur={(e) => {
+            const n = parseNum(e.target.value);
+            if (n === null || Number.isNaN(n)) e.target.value = numText(value);
+            else onChange(clamp(n));
+          }}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        />
+        {unit && <span>{unit}</span>}
+      </span>
+      <button className="icon-btn" onClick={() => onChange(clamp(value + step))} disabled={value >= max} aria-label={`${label}: więcej`}>
+        <Icon name="plus" size={18} />
+      </button>
+    </div>
+  );
 }

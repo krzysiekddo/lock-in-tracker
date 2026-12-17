@@ -1,23 +1,24 @@
 import { FirebaseError } from "firebase/app";
-import { onAuthStateChanged, signInWithPopup, type Auth, type User } from "firebase/auth";
+import { onAuthStateChanged, signInWithPopup, signOut, type Auth, type User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { auth, db, googleProvider } from "./firebase";
 import { todayKey } from "./lib/dates";
-import { defaultPlan } from "./lib/plan";
+import { newChallenge, suggestAll, uid } from "./lib/challenge";
 import { useSettings } from "./lib/settings";
 import { reloadToLatest, useUpdateAvailable } from "./lib/update";
-import { deleteDay, saveDay, savePlan, useServerStatus, useUserData } from "./lib/store";
-import type { DayLog, Plan } from "./lib/types";
+import { saveChallenge, saveDay, useServerStatus, useUserData } from "./lib/store";
+import { EXERCISES, type Challenge, type DayLog, type ExId, type ExPlan, type MaxResult } from "./lib/types";
 import { AppCtx, Icon, Sheet } from "./ui/common";
-import { History } from "./ui/History";
-import { Nutrition } from "./ui/Nutrition";
+import { MaxTestForm } from "./ui/MaxTest";
+import { PlanEditor } from "./ui/PlanEditor";
 import { PlanView } from "./ui/PlanView";
+import { Progress } from "./ui/Progress";
 import { SettingsPanel } from "./ui/Settings";
 import { RestTimer } from "./ui/RestTimer";
 import { Today } from "./ui/Today";
 
-const BRAND = "Lock In";
+const BRAND = "100 dni";
 
 const IGNORED_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
 
@@ -74,8 +75,8 @@ function AuthGate({ auth, db }: { auth: Auth; db: Firestore }) {
   return (
     <main className="center-screen login">
       <p className="brand">{BRAND}</p>
-      <h1>Siłownia i bieganie. Odhaczasz, co zrobione.</h1>
-      <p className="muted">Ustawiasz plan tygodnia, a potem codziennie widzisz, co masz do zrobienia.</p>
+      <h1>Pompki, podciągnięcia, przysiady. Codziennie, przez 100 dni.</h1>
+      <p className="muted">Zaczynasz od testu maxów, ustawiasz serie i powtórzenia, a potem odhaczasz każdy dzień.</p>
       <button className="primary" disabled={busy} onClick={signIn}>
         Zaloguj się przez Google
       </button>
@@ -96,18 +97,13 @@ function Loading() {
   );
 }
 
-type Tab = "today" | "plan" | "food" | "history";
+type Tab = "today" | "plan" | "history";
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "today", label: "Dziś" },
-  { id: "plan", label: "Plan" },
-  { id: "food", label: "Jedzenie" },
-  { id: "history", label: "Historia" },
+const TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: "today", label: "Dziś", icon: "today" },
+  { id: "plan", label: "Plan", icon: "plan" },
+  { id: "history", label: "Postęp", icon: "trophy" },
 ];
-
-function isEmpty(day: DayLog) {
-  return !day.run && !day.gym && !day.skipGym && !day.skipRun && !day.meals?.length;
-}
 
 function Home({ db, user }: { db: Firestore; user: User }) {
   const data = useUserData(db, user.uid);
@@ -116,6 +112,8 @@ function Home({ db, user }: { db: Firestore; user: User }) {
   const [selected, setSelected] = useState(today);
   const [toast, setToast] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [testOpen, setTestOpen] = useState(false);
+  const [afterTest, setAfterTest] = useState<Record<ExId, MaxResult> | null>(null);
   const [settings, updateSettings] = useSettings();
   const updateAvailable = useUpdateAvailable();
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
@@ -158,11 +156,11 @@ function Home({ db, user }: { db: Firestore; user: User }) {
 
   const byDate = useMemo(() => new Map(data.days.map((d) => [d.date, d])), [data.days]);
 
-  const storePlan = useCallback(
-    (plan: Plan, message?: string) => {
-      savePlan(db, user.uid, plan).catch((e) => {
+  const storeChallenge = useCallback(
+    (c: Challenge, message?: string) => {
+      saveChallenge(db, user.uid, c).catch((e) => {
         console.error(e);
-        setToast("Serwer nie przyjął zmian w planie.");
+        setToast("Serwer nie przyjął zmian.");
       });
       if (message) setToast(message);
     },
@@ -171,8 +169,7 @@ function Home({ db, user }: { db: Firestore; user: User }) {
 
   const storeDay = useCallback(
     (day: DayLog) => {
-      const write = isEmpty(day) ? deleteDay(db, user.uid, day.date) : saveDay(db, user.uid, day);
-      write.catch((e) => {
+      saveDay(db, user.uid, day).catch((e) => {
         console.error(e);
         setToast("Serwer nie przyjął zmian.");
       });
@@ -194,36 +191,31 @@ function Home({ db, user }: { db: Firestore; user: User }) {
   }
   if (data.loading) return <Loading />;
 
-  if (!data.plan) {
+  if (!data.challenge) {
     return (
-      <main className="center-screen welcome">
+      <>
         {banner && <SyncBanner text={banner} />}
-        <p className="brand">{BRAND}</p>
-        <h1>Ustawmy Twój tydzień</h1>
-        <p className="muted">
-          Na start: Push / Pull / Nogi w poniedziałek, środę i piątek oraz bieg we wtorek, czwartek i niedzielę. Wszystko
-          zmienisz w zakładce Plan.
-        </p>
-        <button
-          className="primary"
-          onClick={() => {
-            storePlan(defaultPlan());
-            setTab("plan");
+        <Onboarding
+          onStart={(c) => {
+            storeChallenge(c);
+            setSelected(todayKey());
+            setTab("today");
           }}
-        >
-          Zacznij od przykładowego planu
-        </button>
-        <button
-          className="secondary"
-          onClick={() => {
-            storePlan({ templates: [], week: Array.from({ length: 7 }, () => ({ gym: null, run: false })), since: todayKey() });
-            setTab("plan");
-          }}
-        >
-          Ułożę od zera
-        </button>
-      </main>
+        />
+      </>
     );
+  }
+
+  const challenge = data.challenge;
+
+  function saveTest(results: Record<ExId, MaxResult>) {
+    const date = todayKey();
+    // A second test on the same day replaces that day's re-test, never the starting one.
+    const first = [...challenge.tests].sort((a, b) => a.date.localeCompare(b.date))[0];
+    const tests = [...challenge.tests.filter((t) => t.date !== date || t.id === first.id), { id: uid(), date, results }];
+    storeChallenge({ ...challenge, tests }, "Test zapisany");
+    setTestOpen(false);
+    setAfterTest(results);
   }
 
   return (
@@ -231,7 +223,7 @@ function Home({ db, user }: { db: Firestore; user: User }) {
       value={{
         db,
         user,
-        plan: data.plan,
+        challenge,
         days: data.days,
         byDate,
         today,
@@ -243,8 +235,9 @@ function Home({ db, user }: { db: Firestore; user: User }) {
           window.scrollTo(0, 0);
         },
         saveDay: storeDay,
-        savePlan: storePlan,
+        saveChallenge: storeChallenge,
         openSettings: () => setSettingsOpen(true),
+        openTest: () => setTestOpen(true),
         notify: setToast,
         startRest: (sec) => setRest({ endsAt: Date.now() + sec * 1000, total: sec }),
         stopRest: endRest,
@@ -260,8 +253,7 @@ function Home({ db, user }: { db: Firestore; user: User }) {
         <main className="content">
           {tab === "today" && <Today />}
           {tab === "plan" && <PlanView />}
-          {tab === "food" && <Nutrition />}
-          {tab === "history" && <History />}
+          {tab === "history" && <Progress />}
         </main>
 
         <nav className="tabbar" aria-label="Nawigacja">
@@ -275,7 +267,7 @@ function Home({ db, user }: { db: Firestore; user: User }) {
               }}
               aria-current={tab === t.id ? "page" : undefined}
             >
-              <Icon name={t.id} />
+              <Icon name={t.icon} />
               <span>{t.label}</span>
             </button>
           ))}
@@ -289,6 +281,24 @@ function Home({ db, user }: { db: Firestore; user: User }) {
             onDone={restDone}
             onSkip={endRest}
           />
+        )}
+        {testOpen && (
+          <Sheet title="Test maxów" onClose={() => setTestOpen(false)}>
+            <MaxTestForm previous={lastResults(challenge)} submitLabel="Zapisz wyniki" onSave={saveTest} />
+          </Sheet>
+        )}
+        {afterTest && (
+          <Sheet title="Nowe maxy" onClose={() => setAfterTest(null)}>
+            <AfterTest
+              results={afterTest}
+              challenge={challenge}
+              onApply={(plan) => {
+                storeChallenge({ ...challenge, plan }, "Plan zaktualizowany");
+                setAfterTest(null);
+              }}
+              onKeep={() => setAfterTest(null)}
+            />
+          </Sheet>
         )}
         {settingsOpen && (
           <Sheet title="Ustawienia" onClose={() => setSettingsOpen(false)}>
@@ -310,5 +320,133 @@ function SyncBanner({ text }: { text: string }) {
     <div className="sync-banner" role="alert">
       {text}
     </div>
+  );
+}
+
+function lastResults(c: Challenge): Record<ExId, MaxResult> {
+  return [...c.tests].sort((a, b) => a.date.localeCompare(b.date))[c.tests.length - 1].results;
+}
+
+/** After a re-test: compare with the start and offer the plan the new maxes suggest. */
+function AfterTest({
+  results,
+  challenge,
+  onApply,
+  onKeep,
+}: {
+  results: Record<ExId, MaxResult>;
+  challenge: Challenge;
+  onApply: (plan: Record<ExId, ExPlan>) => void;
+  onKeep: () => void;
+}) {
+  const start = [...challenge.tests].sort((a, b) => a.date.localeCompare(b.date))[0].results;
+  const suggested = suggestAll(results);
+  const [plan, setPlan] = useState<Record<ExId, ExPlan>>(() =>
+    Object.fromEntries(EXERCISES.map((e) => [e.id, { ...suggested[e.id], kg: challenge.plan[e.id].kg }])) as Record<ExId, ExPlan>,
+  );
+  return (
+    <div className="form">
+      <section className="card list">
+        {EXERCISES.map((e) => {
+          const d = results[e.id].reps - start[e.id].reps;
+          return (
+            <div key={e.id} className="list-row">
+              <span className="list-title">{e.name}</span>
+              <span>
+                <strong>{results[e.id].reps}</strong>
+                {results[e.id].kg > 0 && <span className="muted small"> +{results[e.id].kg} kg</span>}
+                {results[e.id].kg === start[e.id].kg && d !== 0 && (
+                  <span className={`small ${d > 0 ? "up" : "down"}`}>
+                    {" "}
+                    ({d > 0 ? "+" : ""}
+                    {d} od startu)
+                  </span>
+                )}
+              </span>
+            </div>
+          );
+        })}
+      </section>
+      <p className="small">Plan dopasowany do nowych maxów (ok. 60% maksa na serię). Popraw, jeśli chcesz:</p>
+      <PlanEditor plan={plan} maxes={results} onChange={setPlan} />
+      <button className="primary" onClick={() => onApply(plan)}>
+        Ustaw ten plan
+      </button>
+      <button className="secondary" onClick={onKeep}>
+        Zostaw obecny plan
+      </button>
+    </div>
+  );
+}
+
+/** First run: what the challenge is, the max test, then the daily plan. */
+function Onboarding({ onStart }: { onStart: (c: Challenge) => void }) {
+  const [step, setStep] = useState<"intro" | "test" | "plan">("intro");
+  const [results, setResults] = useState<Record<ExId, MaxResult> | null>(null);
+  const [plan, setPlan] = useState<Record<ExId, ExPlan> | null>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
+
+  if (step === "intro") {
+    return (
+      <main className="center-screen welcome">
+        <p className="brand">{BRAND}</p>
+        <h1>Najpierw sprawdźmy Twoją formę</h1>
+        <p className="muted">
+          Zrobisz test maxów: jedną serię do upadku pompek, podciągnięć i przysiadów. Na tej podstawie ustawię codzienny plan, a
+          za 100 dni porównasz wyniki.
+        </p>
+        <button className="primary" onClick={() => setStep("test")}>
+          Zaczynam test maxów
+        </button>
+        <button className="link" onClick={() => auth && signOut(auth)}>
+          Wyloguj
+        </button>
+      </main>
+    );
+  }
+
+  if (step === "test" || !results || !plan) {
+    return (
+      <main className="onboard">
+        <p className="eyebrow">Krok 1 z 2</p>
+        <h1>Test maxów</h1>
+        <MaxTestForm
+          previous={results ?? undefined}
+          submitLabel="Dalej — ustaw plan"
+          onSave={(r) => {
+            setResults(r);
+            setPlan(suggestAll(r));
+            setStep("plan");
+          }}
+        />
+      </main>
+    );
+  }
+
+  return (
+    <main className="onboard">
+      <button className="link back-link" onClick={() => setStep("test")}>
+        <Icon name="back" size={16} /> Wróć do testu
+      </button>
+      <p className="eyebrow">Krok 2 z 2</p>
+      <h1>Codzienny plan</h1>
+      <p className="muted">
+        Podpowiedź: ok. 60% maksa w serii, żeby dało się to robić codziennie przez 100 dni. Ustaw serie, powtórzenia i obciążenie
+        po swojemu — zmienisz je w każdej chwili w zakładce Plan.
+      </p>
+      <PlanEditor plan={plan} maxes={results} onChange={setPlan} />
+      <button
+        className="primary"
+        onClick={() => {
+          const today = todayKey();
+          onStart(newChallenge(today, { id: uid(), date: today, results }, plan));
+        }}
+      >
+        Zaczynamy — dzień 1
+      </button>
+    </main>
   );
 }

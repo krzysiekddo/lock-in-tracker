@@ -17,7 +17,7 @@ export const ACCENTS: Accent[] = [
 
 export type Settings = { theme: ThemeChoice; accent: string };
 
-const KEY = "lock-in.settings";
+const KEY = "c100.settings";
 const DEFAULTS: Settings = { theme: "system", accent: "orange" };
 
 function load(): Settings {

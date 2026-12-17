@@ -1,66 +1,32 @@
-import type { NutritionProfile } from "./nutrition";
+export type ExId = "pushups" | "pullups" | "squats";
 
-/** One exercise in a gym template: target sets and reps (reps as text, e.g. "8–10"). */
-export type Exercise = { id: string; name: string; sets: number; reps: string };
+export const EXERCISES: { id: ExId; name: string; short: string }[] = [
+  { id: "pushups", name: "Pompki", short: "Pompki" },
+  { id: "pullups", name: "Podciągnięcia", short: "Podciąg." },
+  { id: "squats", name: "Przysiady", short: "Przysiady" },
+];
 
-/** A named gym session, e.g. Push / Pull / Legs. */
-export type Template = { id: string; name: string; exercises: Exercise[] };
+export const EX_NAME: Record<ExId, string> = { pushups: "Pompki", pullups: "Podciągnięcia", squats: "Przysiady" };
 
-/** What is planned on one weekday. */
-export type DayPlan = { gym: string | null; run: boolean };
+/** Daily target for one exercise. kg = extra load in the backpack (0 = bodyweight). */
+export type ExPlan = { sets: number; reps: number; kg: number };
 
-export type Plan = {
-  templates: Template[];
-  /** Seven days, Monday first. */
-  week: DayPlan[];
-  /** First day of tracking (YYYY-MM-DD); earlier days are not counted as missed. */
-  since: string;
-  /** Body data for the macro calculator; absent until filled in. */
-  nutrition?: NutritionProfile;
+/** One max test: the most clean reps in a single set, with the load used. */
+export type MaxResult = { reps: number; kg: number };
+
+export type MaxTest = { id: string; date: string; results: Record<ExId, MaxResult> };
+
+export type Challenge = {
+  /** Day 1 of the challenge (YYYY-MM-DD). */
+  start: string;
+  length: number;
+  plan: Record<ExId, ExPlan>;
+  tests: MaxTest[];
+  /** Rest between sets, seconds; 0 turns the timer off. */
+  restSec: number;
 };
 
-export type SetLog = { weight: number | null; reps: number | null; done: boolean };
+export type SetLog = { reps: number | null; kg: number; done: boolean };
 
-export type ExerciseLog = { id: string; name: string; target?: string; sets: SetLog[] };
-
-export type GymLog = {
-  templateId: string | null;
-  name: string;
-  done: boolean;
-  /** Empty when the session was just ticked off without details. */
-  exercises: ExerciseLog[];
-  /** Added on a day without gym in the plan. */
-  extra?: boolean;
-};
-
-export type RunLog = { done: boolean; km?: number | null; extra?: boolean };
-
-/** Everything recorded on one calendar day; the document id is the date (YYYY-MM-DD). */
-export type DayLog = {
-  date: string;
-  run?: RunLog | null;
-  gym?: GymLog | null;
-  /** The plan said gym/run, but it was dropped for this day. */
-  skipGym?: boolean;
-  skipRun?: boolean;
-  /** What was eaten that day. */
-  meals?: Meal[];
-};
-
-/** One logged meal or snack; macros in grams. */
-export type Meal = {
-  id: string;
-  name: string;
-  /** "HH:MM", when it was added. */
-  time: string;
-  kcal: number;
-  p: number;
-  c: number;
-  f: number;
-  /** For items from the food list: grams eaten. */
-  grams?: number;
-  /** Parts of a composed meal (e.g. yoghurt + granola); totals above are their sum. */
-  items?: MealItem[];
-};
-
-export type MealItem = { name: string; grams?: number; kcal: number; p: number; c: number; f: number };
+/** What was done on one calendar day; the document id is the date. */
+export type DayLog = { date: string; ex: Record<ExId, SetLog[]> };
