@@ -1,0 +1,22 @@
+{"harness": "1.1", 
+  "name": "Seria 100 dni",
+  "prompt": "Widget na ekran główny iPhone'a do mojej apki 100 dni (codziennie pompki, podciągnięcia, przysiady): pokazuje streak dni z rzędu i wygląda krzykliwie, gdy danego dnia trening nie jest jeszcze zrobiony.",
+  "look": {
+    "level": 4,
+    "style": "Płomień serii",
+    "idea": "Ile dni z rzędu i czy dziś zrobione",
+    "hero": "Płaski płomień z liczbą dni serii w środku",
+    "verdict": "Dziś zaliczone / Zrób trening!",
+    "archetype": "number",
+    "palette": "ciemny brąz z pomarańczowym płomieniem; czerwień z żółtym płomieniem, gdy trening czeka",
+    "type": "rounded, liczba 34 pogrubiona w płomieniu, 60 w dużych rozmiarach"
+  },
+  "hosts": ["firestore.googleapis.com", "krzysiekddo.github.io"],
+  "location": false,
+  "settings": [],
+  "connector": null,
+  "updates": [
+    { "kind": "poll", "origin": "inferred", "minutes": 30 },
+    { "kind": "clock", "origin": "inferred", "every": 1440 }
+  ]
+}

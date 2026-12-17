@@ -171,13 +171,17 @@ function Home({ db, user }: { db: Firestore; user: User }) {
   const lastWidget = useRef("");
   useEffect(() => {
     const c = data.challenge;
-    if (!c || !info || data.loading || data.pendingWrites) return;
-    const summary = { streak: info.count, best: info.best, lastDone: lastDoneDate(c, byDate, today) ?? "", start: c.start, length: c.length };
+    if (data.loading || data.pendingWrites || data.error) return;
+    // Written even before the challenge starts, so the widget always finds its document.
+    const summary =
+      c && info
+        ? { streak: info.count, best: info.best, lastDone: lastDoneDate(c, byDate, today) ?? "", start: c.start, length: c.length }
+        : { streak: 0, best: 0, lastDone: "", start: "", length: 100 };
     const key = JSON.stringify(summary);
     if (key === lastWidget.current) return;
     lastWidget.current = key;
     saveWidgetSummary(db, user.uid, summary).catch((e) => console.warn("widget summary", e));
-  }, [data.challenge, data.loading, data.pendingWrites, info, byDate, today, db, user.uid]);
+  }, [data.challenge, data.loading, data.pendingWrites, data.error, info, byDate, today, db, user.uid]);
 
   const storeChallenge = useCallback(
     (c: Challenge, message?: string) => {

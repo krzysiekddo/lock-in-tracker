@@ -1,0 +1,59 @@
+{
+  "level": 4,
+  "use": "personal",
+  "core": "streak of days in a row of the 100-day home workout challenge (push-ups, pull-ups, squats), and whether today's workout is done yet; loud alarm look when today is not done",
+  "asked": "loud, screaming look when today's workout is not done yet",
+  "theme": false,
+  "build": "pushups",
+  "things": ["flame", "tear-off calendar page", "chain of links", "tally marks", "warning sign", "scoreboard digits"],
+  "ideas": [
+    {
+      "name": "Płomień serii",
+      "body": "one big flat flame shape, the streak number set inside it; calm dark ground with orange flame when done, the whole ground turns hot red with a yellow flame and a shouting line when not done",
+      "holds": "flame holds the streak count; ground color holds done or not done; a short line under it says the verdict",
+      "detail": "no exercise list, no reps",
+      "own": true,
+      "ground": "#1A1410, #FF7A00, #FFC93C, #E5242B, dark twin #120D0A",
+      "type": "rounded",
+      "rows": "medium: 7 week dots, flame for done days, ring for today",
+      "fit": 5,
+      "calm": false
+    },
+    {
+      "name": "Kartka kalendarza",
+      "body": "a tear-off calendar page with the day number of the challenge in big digits and a flame stamp; red page when today is open",
+      "holds": "page shows day N of 100, a stamp shows streak",
+      "detail": "no week view",
+      "own": false,
+      "ground": "#F4F1EA, #D7261E, #1C1C1C, dark twin #1B1A18",
+      "type": "default",
+      "rows": "none",
+      "fit": 3,
+      "calm": false
+    },
+    {
+      "name": "Łańcuch dni",
+      "body": "a horizontal chain of 7 links, closed links for done days, the open last link blinking red when today is not done",
+      "holds": "links hold the last 7 days, count to the side",
+      "detail": "no flame",
+      "own": false,
+      "ground": "#101418, #FF8A00, #3A434F, #E5242B, dark twin #0B0E11",
+      "type": "default",
+      "rows": "links",
+      "fit": 3,
+      "calm": false
+    },
+    {
+      "name": "Spokojna karta",
+      "body": "white card, ink number, small orange flame icon, gray week dots",
+      "holds": "number is the streak, dots the week",
+      "detail": "no big shapes",
+      "own": false,
+      "ground": "#FFFFFF, #1C2430, #FF7A00, #8A94A3, dark twin #151A21",
+      "type": "default",
+      "rows": "7 dots",
+      "fit": 4,
+      "calm": true
+    }
+  ]
+}

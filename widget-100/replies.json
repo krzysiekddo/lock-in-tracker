@@ -1,0 +1,15 @@
+{
+  "https://firestore.googleapis.com/v1/projects/lock-in-fe8b4/databases/(default)/documents/widget/*": {
+    "name": "projects/lock-in-fe8b4/databases/(default)/documents/widget/PENDING_UID",
+    "fields": {
+      "streak": { "integerValue": "6" },
+      "best": { "integerValue": "9" },
+      "lastDone": { "stringValue": "2026-12-16" },
+      "start": { "stringValue": "2026-12-08" },
+      "length": { "integerValue": "100" },
+      "updatedAt": { "integerValue": "1797501475394" }
+    },
+    "createTime": "2026-12-17T09:50:00.000000Z",
+    "updateTime": "2026-12-17T09:50:00.000000Z"
+  }
+}

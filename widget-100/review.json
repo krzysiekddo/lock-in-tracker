@@ -1,0 +1,12 @@
+{
+  "small": { "code": "LKK", "sees": "Red card: 'Seria' over '6 dni' in big white, a yellow flame top right, 'Zrób trening!' bold and 'Dzień 10 z 100' at the bottom.", "worst": "the flame stands a bit apart from the number with empty red under it", "fault": "none" },
+  "medium": { "code": "FZB", "sees": "Large yellow flame on the left with a dark 6 inside, right: 'dni z rzędu', 'Zrób trening!', 'Dzień 10 z 100', refresh icon, 6 small flames and 1 empty ring.", "worst": "'dni z rzędu' sits apart from the 6 it describes", "fault": "none" },
+  "large": { "code": "YQD", "sees": "Header 'Seria 100 dni' with refresh, flame with 6, 'Zrób trening!', 'Seria przepada o północy', timer 12:56:29, 6 flames pt to śr and a ring on czw, a facts line and a white 'Do treningu' button.", "worst": "a gap of about 70 pt above the white button", "fault": "none" },
+  "extraLarge": { "code": "ALC", "sees": "As large plus 3 fact rows (Dzień 10 z 100, 9 dni, dzień 25), 'Do końca wyzwania 90 dni' with a 10% yellow bar, 4 test-day labels and the white button.", "worst": "'Seria przepada o północy' wraps into 2 lines beside the flame", "fault": "none" },
+  "circular": { "code": "WUC", "sees": "A flame icon over the number 6, centered in the round lock-screen spot.", "worst": "the flame outline icon is thin next to the bold 6", "fault": "none" },
+  "rectangular": { "code": "EQY", "sees": "Three lines: flame and 'Seria 6 dni' semibold, 'Zrób trening!', 'Dzień 10 z 100' in secondary.", "worst": "three lines fill the slot with no air, but all are whole", "fault": "none" },
+  "inline": { "code": "FNH", "sees": "One line of text: 'Seria 6 · trening!' for the line above the clock.", "worst": "'trening!' alone is a terse nudge without a verb", "fault": "none" },
+  "small-dark": { "code": "WPH", "sees": "Same small card on a deeper red: 'Seria', '6 dni', yellow flame, 'Zrób trening!', 'Dzień 10 z 100', all readable.", "worst": "same gap under the flame as in light mode", "fault": "none" },
+  "large-dark": { "code": "ZRY", "sees": "Same large layout on deeper red: flame with 6, verdict, timer, 6 flames and a ring, facts line and the white button with red text.", "worst": "gap above the button remains in dark mode", "fault": "none" },
+  "extraWide": { "code": "ZQY", "sees": "Two columns: left flame with 6, verdict, timer and the white button; right the 7-day row, 3 fact rows, a 90-day progress bar and test days.", "worst": "empty band between the fact rows and 'Do końca wyzwania' on the right", "fault": "none" }
+}
