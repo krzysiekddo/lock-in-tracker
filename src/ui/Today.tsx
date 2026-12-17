@@ -4,6 +4,7 @@ import { daySets, dayNo, exDone, formatKg, inChallenge, repsDone, setsFromPlan, 
 import { EXERCISES, type DayLog, type ExId, type SetLog } from "../lib/types";
 import { Icon, numText, parseNum, SettingsButton, Tick, useApp } from "./common";
 import { primeSound } from "./RestTimer";
+import { StreakBadge, StreakCard } from "./Streak";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -35,8 +36,13 @@ export function Today() {
             )}
           </h1>
         </div>
-        <SettingsButton />
+        <div className="head-actions">
+          <StreakBadge />
+          <SettingsButton />
+        </div>
       </header>
+
+      {selected === today && inside && <StreakCard />}
 
       <div className="day-nav">
         <button className="icon-btn" onClick={() => select(addDays(selected, -1))} disabled={n <= 1} aria-label="Poprzedni dzień">
@@ -117,7 +123,6 @@ function ExerciseCard({ ex, log }: { ex: ExId; log: DayLog | undefined }) {
     const dayDone = EXERCISES.every((e) => exDone(all[e.id]));
     if (dayDone) {
       stopRest();
-      notify("Dzień zaliczony 💪");
     } else if (exDone(next)) {
       stopRest();
       notify(`${name} zrobione`);

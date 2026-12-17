@@ -6,5 +6,10 @@ service cloud.firestore {
     match /lockin/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Streak summary for the iPhone widget: numbers only, readable without sign-in.
+    match /widget/{uid} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
   }
 }

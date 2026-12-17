@@ -86,6 +86,40 @@ export function streak(c: Challenge, byDate: Map<string, DayLog>, today: string)
   return n;
 }
 
+/** Longest run of fully completed days in the challenge so far. */
+export function bestStreak(c: Challenge, byDate: Map<string, DayLog>, today: string): number {
+  let best = 0;
+  let run = 0;
+  for (let n = 1; n <= c.length; n++) {
+    const d = dateOfDay(c, n);
+    if (d > today) break;
+    if (dayState(c, byDate.get(d), d, today) === "done") best = Math.max(best, ++run);
+    else if (d !== today) run = 0;
+  }
+  return best;
+}
+
+/** Most recent fully completed day, if any. */
+export function lastDoneDate(c: Challenge, byDate: Map<string, DayLog>, today: string): string | null {
+  for (let d = today; inChallenge(c, d); d = addDays(d, -1)) if (dayState(c, byDate.get(d), d, today) === "done") return d;
+  return null;
+}
+
+export type StreakInfo = {
+  /** Days in a row, counting today only once it is done. */
+  count: number;
+  doneToday: boolean;
+  /** A streak is running but today is not done yet: it ends at midnight. */
+  atRisk: boolean;
+  best: number;
+};
+
+export function streakInfo(c: Challenge, byDate: Map<string, DayLog>, today: string): StreakInfo {
+  const count = streak(c, byDate, today);
+  const doneToday = dayState(c, byDate.get(today), today, today) === "done";
+  return { count, doneToday, atRisk: !doneToday && count > 0 && inChallenge(c, today), best: bestStreak(c, byDate, today) };
+}
+
 export function lastTest(c: Challenge): MaxTest {
   return [...c.tests].sort((a, b) => a.date.localeCompare(b.date))[c.tests.length - 1];
 }

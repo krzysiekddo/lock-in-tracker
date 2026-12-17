@@ -122,3 +122,20 @@ export async function deleteChallenge(db: Firestore, uid: string) {
   batch.delete(challengeDoc(db, uid));
   return batch.commit();
 }
+
+/**
+ * Public summary for the iPhone widget: only the streak numbers, no names or workouts.
+ * Readable without sign-in (see firestore.rules), writable only by its owner.
+ */
+export type WidgetSummary = {
+  streak: number;
+  best: number;
+  /** Last fully completed day (YYYY-MM-DD), or "" if none yet. */
+  lastDone: string;
+  start: string;
+  length: number;
+};
+
+export function saveWidgetSummary(db: Firestore, uid: string, w: WidgetSummary) {
+  return setDoc(doc(db, "widget", uid), { ...w, updatedAt: Date.now() });
+}

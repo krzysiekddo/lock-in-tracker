@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { formatShort } from "../lib/dates";
-import { dateOfDay, dayNo, dayState, daySets, firstTest, formatResult, lastTest, repsDone, streak } from "../lib/challenge";
+import { dateOfDay, dayNo, dayState, daySets, firstTest, formatResult, lastTest, repsDone, streakInfo } from "../lib/challenge";
 import { EXERCISES, type ExId, type MaxTest } from "../lib/types";
 import { Icon, SettingsButton, useApp } from "./common";
 
@@ -22,7 +22,7 @@ export function Progress() {
       if (dayNo(c, d.date) < 1 || dayNo(c, d.date) > c.length) continue;
       for (const e of EXERCISES) reps[e.id] += repsDone(daySets(c, d, e.id));
     }
-    return { done, reps, streak: streak(c, byDate, today), current: Math.min(c.length, Math.max(1, dayNo(c, today))) };
+    return { done, reps, streak: streakInfo(c, byDate, today), current: Math.min(c.length, Math.max(1, dayNo(c, today))) };
   }, [c, byDate, days, today]);
 
   return (
@@ -38,10 +38,13 @@ export function Progress() {
       <div className="stats">
         <div className="stat stat-hero">
           <span className="stat-label">
-            <Icon name="flame" size={16} /> Passa
+            <Icon name="flame" size={16} /> Seria
           </span>
-          <span className="stat-value">{stats.streak}</span>
-          <span className="small">dni z rzędu</span>
+          <span className="stat-value">{stats.streak.count}</span>
+          <span className="small">
+            dni z rzędu · rekord {stats.streak.best}
+            {stats.streak.atRisk ? " · dziś jeszcze nie zaliczone!" : ""}
+          </span>
         </div>
         <div className="stat">
           <span className="stat-label">Zaliczone dni</span>

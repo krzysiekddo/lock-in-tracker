@@ -1747,3 +1747,270 @@ textarea:focus {
 .stats {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* ---------- streak ---------- */
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flame .flame-outer {
+  fill: var(--line);
+}
+
+.flame .flame-inner {
+  fill: var(--surface);
+}
+
+.flame.lit .flame-outer {
+  fill: #ff8a00;
+}
+
+.flame.lit .flame-inner {
+  fill: #ffd24a;
+}
+
+.streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak-badge.done {
+  background: color-mix(in srgb, #ff8a00 18%, var(--surface));
+  color: #c25e00;
+}
+
+.streak-badge.risk {
+  background: var(--error);
+  color: #fff;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+.streak-badge.risk .flame-outer {
+  fill: #fff;
+}
+
+.streak-badge.risk .flame-inner {
+  fill: var(--error);
+}
+
+:root[data-theme="dark"] .streak-badge.done {
+  color: #ffb347;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .streak-badge.done {
+    color: #ffb347;
+  }
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.streak-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.streak-card.done {
+  border-color: #ff8a00;
+  background: color-mix(in srgb, #ff8a00 9%, var(--surface));
+}
+
+.streak-card.risk {
+  border-color: var(--error);
+  background: color-mix(in srgb, var(--error) 9%, var(--surface));
+}
+
+.streak-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.streak-num {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.streak-num strong {
+  font-size: 3rem;
+  font-stretch: 72%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak-card.done .streak-num strong {
+  color: #e06c00;
+}
+
+:root[data-theme="dark"] .streak-card.done .streak-num strong {
+  color: #ffa13a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .streak-card.done .streak-num strong {
+    color: #ffa13a;
+  }
+}
+
+.streak-num span {
+  margin-top: 4px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.streak-best {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.streak-best strong {
+  font-size: 1.3rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.streak-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.sw {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.sw-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--soft);
+}
+
+.sw.done .sw-dot {
+  background: color-mix(in srgb, #ff8a00 22%, var(--surface));
+}
+
+.sw.missed .sw-dot {
+  background: var(--error-soft);
+}
+
+.sw.is-today .sw-dot {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.sw.off .sw-dot {
+  opacity: 0.35;
+}
+
+.sw-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sw.is-today .sw-name {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.streak-msg {
+  font-weight: 700;
+}
+
+.streak-card.risk .streak-msg {
+  color: var(--error);
+}
+
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  background: color-mix(in srgb, var(--paper) 94%, #ff8a00);
+  animation: fade 0.2s ease-out;
+}
+
+.celebrate-flame {
+  animation: pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.celebrate-num {
+  font-size: 5rem;
+  line-height: 1;
+  font-stretch: 72%;
+  font-weight: 800;
+  color: #e06c00;
+  font-variant-numeric: tabular-nums;
+}
+
+.celebrate-text {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.celebrate-sub {
+  color: var(--muted);
+  max-width: 280px;
+}
+
+.celebrate .primary {
+  margin-top: 16px;
+  min-width: 200px;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-badge.risk,
+  .celebrate,
+  .celebrate-flame {
+    animation: none;
+  }
+}

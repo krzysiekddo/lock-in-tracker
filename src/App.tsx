@@ -1,13 +1,13 @@
 import { FirebaseError } from "firebase/app";
 import { onAuthStateChanged, signInWithPopup, signOut, type Auth, type User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { auth, db, googleProvider } from "./firebase";
 import { todayKey } from "./lib/dates";
-import { newChallenge, suggestAll, uid } from "./lib/challenge";
+import { lastDoneDate, newChallenge, streakInfo, suggestAll, uid } from "./lib/challenge";
 import { useSettings } from "./lib/settings";
 import { reloadToLatest, useUpdateAvailable } from "./lib/update";
-import { saveChallenge, saveDay, useServerStatus, useUserData } from "./lib/store";
+import { saveChallenge, saveDay, saveWidgetSummary, useServerStatus, useUserData } from "./lib/store";
 import { EXERCISES, type Challenge, type DayLog, type ExId, type ExPlan, type MaxResult } from "./lib/types";
 import { AppCtx, Icon, Sheet } from "./ui/common";
 import { MaxTestForm } from "./ui/MaxTest";
@@ -15,6 +15,7 @@ import { PlanEditor } from "./ui/PlanEditor";
 import { PlanView } from "./ui/PlanView";
 import { Progress } from "./ui/Progress";
 import { SettingsPanel } from "./ui/Settings";
+import { StreakCelebration } from "./ui/Streak";
 import { RestTimer } from "./ui/RestTimer";
 import { Today } from "./ui/Today";
 
@@ -156,6 +157,28 @@ function Home({ db, user }: { db: Firestore; user: User }) {
 
   const byDate = useMemo(() => new Map(data.days.map((d) => [d.date, d])), [data.days]);
 
+  // Streak: celebrate the moment today turns done, and keep the widget's summary current.
+  const info = useMemo(() => (data.challenge ? streakInfo(data.challenge, byDate, today) : null), [data.challenge, byDate, today]);
+  const [celebrate, setCelebrate] = useState<number | null>(null);
+  const wasDone = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!info || data.loading) return;
+    if (wasDone.current === false && info.doneToday) setCelebrate(info.count);
+    wasDone.current = info.doneToday;
+  }, [info, data.loading]);
+  const closeCelebrate = useCallback(() => setCelebrate(null), []);
+
+  const lastWidget = useRef("");
+  useEffect(() => {
+    const c = data.challenge;
+    if (!c || !info || data.loading || data.pendingWrites) return;
+    const summary = { streak: info.count, best: info.best, lastDone: lastDoneDate(c, byDate, today) ?? "", start: c.start, length: c.length };
+    const key = JSON.stringify(summary);
+    if (key === lastWidget.current) return;
+    lastWidget.current = key;
+    saveWidgetSummary(db, user.uid, summary).catch((e) => console.warn("widget summary", e));
+  }, [data.challenge, data.loading, data.pendingWrites, info, byDate, today, db, user.uid]);
+
   const storeChallenge = useCallback(
     (c: Challenge, message?: string) => {
       saveChallenge(db, user.uid, c).catch((e) => {
@@ -282,6 +305,7 @@ function Home({ db, user }: { db: Firestore; user: User }) {
             onSkip={endRest}
           />
         )}
+        {celebrate !== null && <StreakCelebration count={celebrate} onClose={closeCelebrate} />}
         {testOpen && (
           <Sheet title="Test maxów" onClose={() => setTestOpen(false)}>
             <MaxTestForm previous={lastResults(challenge)} submitLabel="Zapisz wyniki" onSave={saveTest} />
